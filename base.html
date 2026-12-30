@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusHub</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=7) }}">
+<script>try{document.documentElement.dataset.theme=localStorage.theme||''}catch(e){}</script>
+</head>
+<body class="{{ 'app' if g.user }}">
+{% if g.user %}
+<aside>
+  <a class="logo" href="{{ url_for('notes') }}"><img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="32" height="32"> CampusHub</a>
+  <nav>
+    <a href="{{ url_for('notes') }}" class="{{ 'on' if request.path == '/' }}">📚 Notes & PYQs</a>
+    {% for key, b in boards.items() %}
+    <a href="{{ url_for('board_page', board=key) }}" class="{{ 'on' if request.path == '/board/' ~ key }}">{{ {'lost':'🔎','rentals':'🔌','help':'💡','teams':'🤝'}[key] }} {{ b.title }}</a>
+    {% endfor %}
+    <a href="{{ url_for('community') }}" class="{{ 'on' if request.path == '/community' }}">💬 Community</a>
+    <a href="{{ url_for('leaderboard') }}" class="{{ 'on' if request.path == '/leaderboard' }}">🏆 Leaderboard</a>
+    <a href="{{ url_for('activity') }}" class="{{ 'on' if request.path == '/activity' }}">🔔 My Activity <b id="badge" {{ 'hidden' if not alerts }}>{{ alerts }}</b></a>
+    <a href="{{ url_for('profile') }}" class="{{ 'on' if request.path == '/profile' }}">👤 My Profile</a>
+    {% if g.user.is_admin %}<a href="{{ url_for('admin_home') }}" class="{{ 'on' if request.path.startswith('/admin') }}">🛡️ Admin</a>{% endif %}
+  </nav>
+  <div class="me">
+    <span>{{ g.user.name }}</span>
+    <button type="button" class="plain" id="theme" aria-label="Toggle dark mode">🌓</button>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Log out</button></form>
+  </div>
+</aside>
+{% endif %}
+<main>
+  {% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+  {% if notice %}<p class="flash">📢 {{ notice.body }}</p>{% endif %}
+  {% block body %}{% endblock %}
+  <footer class="muted">Designed and Developed by Krishna Prasath</footer>
+</main>
+{% if g.user %}
+<script>
+document.getElementById('theme').onclick = () => {
+  const d = document.documentElement, dark = d.dataset.theme ? d.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  d.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.theme = d.dataset.theme } catch (e) {}
+};
+setInterval(async () => {
+  const r = await fetch('/api/alerts'); if (!r.ok) return;
+  const {count} = await r.json(), b = document.getElementById('badge');
+  b.textContent = count; b.hidden = !count;
+}, 10000);
+</script>
+{% endif %}
+</body>
+</html>

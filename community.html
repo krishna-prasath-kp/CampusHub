@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Community</h1>
+<p>
+  <a href="{{ url_for('community') }}" class="{{ 'on' if room == 'college' }}">My college</a> ·
+  <a href="{{ url_for('community', room='all') }}" class="{{ 'on' if room == 'all' }}">All colleges</a>
+</p>
+<p class="muted">Be respectful. Don't post phone numbers or other private details. A message is hidden after 3 reports.</p>
+<div class="card">
+  <div id="log" class="log" aria-live="polite"></div>
+  <p id="error" class="muted" role="alert"></p>
+  <form id="send" class="row">
+    <input name="body" maxlength="500" required placeholder="Say something to everyone" aria-label="Message" autocomplete="off" style="flex:1">
+    <button>Send</button>
+  </form>
+</div>
+<script>
+const log = document.getElementById('log'), form = document.getElementById('send'), error = document.getElementById('error');
+const url = '{{ url_for("community_messages", room=room) }}', csrf = '{{ csrf }}';
+let last = '';
+function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+// photo if the student added one, otherwise their initials on a colour of their own
+function face(m) {
+  if (m.avatar) { const i = el('img', '', 'avatar'); i.src = m.avatar; i.alt = ''; return i; }
+  const initials = m.name.trim().split(/\s+/).slice(0, 2).map(w => Array.from(w)[0]).join('').toUpperCase();
+  const d = el('span', initials, 'avatar'); d.style.background = `hsl(${m.user * 137 % 360} 55% 40%)`;
+  d.setAttribute('aria-hidden', 'true'); return d;
+}
+async function load() {
+  const r = await fetch(url); if (!r.ok) return;
+  const list = await r.json(), sig = JSON.stringify(list);
+  if (sig === last) return; last = sig;
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  log.replaceChildren(...list.map(m => {
+    const row = el('div', '', 'msg' + (m.mine ? ' mine' : ''));
+    const box = el('div', '', 'bubble');
+    const when = new Date(m.time).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+    const act = el('button', m.mine ? 'Delete' : 'Report', 'link'); act.type = 'button';
+    act.onclick = async () => {
+      const action = m.mine ? 'delete' : 'report';
+      if (!confirm(action === 'delete' ? 'Delete this message?' : 'Report this message?')) return;
+      await fetch(`/community/${m.id}/${action}`, {method: 'POST', body: new URLSearchParams({csrf})});
+      error.textContent = action === 'report' ? 'Reported.' : ''; load();
+    };
+    const head = el('div', '', 'who');
+    head.append(el('b', m.mine ? `${m.name} (you)` : m.name), el('small', m.mine ? when : `${m.college}, ${when}`));
+    const foot = el('div', '', 'foot'); foot.append(act);
+    box.append(head, el('div', m.body), foot);
+    row.append(face(m), box);
+    return row;
+  }));
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+form.onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch(url, {method: 'POST', body: new URLSearchParams({csrf, body: form.body.value})});
+  if (r.ok) { form.reset(); error.textContent = ''; await load(); log.scrollTop = log.scrollHeight; }
+  else error.textContent = (await r.json().catch(() => ({}))).error || 'Could not send. Refresh and try again.';
+};
+load(); setInterval(load, 3000);
+</script>
+{% endblock %}

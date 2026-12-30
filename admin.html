@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Admin dashboard</h1>
+<div class="hero"><div class="stats">
+  {% for k in stats.keys() %}<div><b>{{ stats[k] }}</b><span>{{ k }}</span></div>{% endfor %}
+</div></div>
+<section class="card">
+  <h2>Actions in the last 14 days</h2>
+  <div class="bars">
+    {% for d in days %}<div title="{{ d.day }}: {{ d.total }}"><small>{{ d.total }}</small><i style="height:{{ (d.total / peak * 80)|round(0) }}px"></i><small>{{ d.day[8:] }}</small></div>{% endfor %}
+  </div>
+</section>
+<form method="post" action="{{ url_for('admin_announce') }}" class="row search card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="body" maxlength="300" placeholder="Announcement for all users (leave empty to clear)" value="{{ notice.body if notice }}" aria-label="Announcement">
+  <button>Publish</button>
+</form>
+<section class="card">
+  <h2>Users</h2>
+  <form class="row search"><input name="q" value="{{ q }}" placeholder="Search name, email or college" aria-label="Search users"><button>Search</button></form>
+  <div class="scroll"><table>
+    <tr><th>Name</th><th>Email</th><th>College</th><th>Files</th><th>Last action</th><th>Status</th></tr>
+    {% for u in users %}<tr><td><a href="{{ url_for('admin_user', user_id=u.id) }}">{{ u.name }}</a></td><td>{{ u.email }}</td><td>{{ u.college }}</td><td>{{ u.files }}</td><td>{{ u.seen or '-' }}</td><td>{{ 'Admin' if u.is_admin else 'Suspended' if u.banned else 'Active' }}</td></tr>{% endfor %}
+  </table></div>
+</section>
+<details class="card"><summary>Files (reported first)</summary>
+  {% for n in files %}<div class="item"><span><a href="{{ url_for('download', note_id=n.id) }}">{{ n.code }}: {{ n.title }}</a> <span class="muted">by {{ n.name }} · {{ n.reports }} reports</span></span><form method="post" action="{{ url_for('admin_delete', kind='note', item_id=n.id) }}" onsubmit="return confirm('Delete this?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Delete</button></form></div>{% else %}<p class="muted">None.</p>{% endfor %}
+</details>
+<details class="card"><summary>Board posts</summary>
+  {% for p in posts %}<div class="item"><span>{{ p.title }} <span class="muted">{{ boards[p.board].title }} · {{ p.name }}<br>{{ p.details }}</span></span><form method="post" action="{{ url_for('admin_delete', kind='post', item_id=p.id) }}" onsubmit="return confirm('Delete this?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Delete</button></form></div>{% else %}<p class="muted">None.</p>{% endfor %}
+</details>
+<details class="card"><summary>Community messages (reported first)</summary>
+  {% for m in messages %}<div class="item"><span>{{ m.body }} <span class="muted">by {{ m.name }} · {{ m.reports }} reports</span></span><form method="post" action="{{ url_for('admin_delete', kind='message', item_id=m.id) }}" onsubmit="return confirm('Delete this?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Delete</button></form></div>{% else %}<p class="muted">None.</p>{% endfor %}
+</details>
+<section class="card">
+  <h2>Latest actions</h2>
+  <div class="scroll tall"><table>
+    <tr><th>Time (IST)</th><th>User</th><th>Action</th><th>Detail</th></tr>
+    {% for a in feed %}<tr><td>{{ a.at }}</td><td>{{ a.who }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>{% endfor %}
+  </table></div>
+</section>
+{% endblock %}

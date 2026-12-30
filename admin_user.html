@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="{{ url_for('admin_home') }}">← Dashboard</a></p>
+<section class="card">
+  <h1>{{ u.name }}</h1>
+  <p>{{ u.email }} · {{ u.phone }}<br>{{ u.college }} · <strong>{{ 'Admin' if u.is_admin else 'Suspended' if u.banned else 'Active' }}</strong></p>
+  {% if not u.is_admin %}<div class="row">
+    {% if u.banned %}<form method="post" action="{{ url_for('admin_user_action', user_id=u.id, action='restore') }}" onsubmit="return confirm('Restore this account?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="">Restore</button></form>{% else %}<form method="post" action="{{ url_for('admin_user_action', user_id=u.id, action='suspend') }}" onsubmit="return confirm('Suspend this account?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Suspend</button></form>{% endif %}
+    <form method="post" action="{{ url_for('admin_user_action', user_id=u.id, action='reset') }}" onsubmit="return confirm('Create a temporary password?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Reset password</button></form>
+    <form method="post" action="{{ url_for('admin_user_action', user_id=u.id, action='remove') }}" onsubmit="return confirm('Permanently remove this user and everything they posted?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">Remove user</button></form>
+  </div>{% endif %}
+</section>
+<section class="card"><h2>Actions</h2><div class="scroll"><table>
+  <tr><th>Time (IST)</th><th>Action</th><th>Detail</th></tr>
+  {% for a in feed %}<tr><td>{{ a.at }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>{% else %}<tr><td colspan="3">No actions yet.</td></tr>{% endfor %}
+</table></div></section>
+{% endblock %}

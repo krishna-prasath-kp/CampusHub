@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Leaderboard</h1>
+<p class="muted">10 points for each upload, 5 for each 👍 your files receive.</p>
+{% for u in leaders %}
+<div class="card item">
+  <div><strong>{{ ['🥇','🥈','🥉'][loop.index0] if loop.index <= 3 else loop.index ~ '.' }} {{ u.name }}</strong>
+    <div class="muted">{{ u.college }} · {{ u.uploads }} uploads</div></div>
+  <span class="price">{{ u.points }} pts</span>
+</div>
+{% endfor %}
+{% endblock %}

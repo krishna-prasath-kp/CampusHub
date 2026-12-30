@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="hero">
+  <h1>Hi {{ g.user.name.split()[0] }}, what are you studying today?</h1>
+  <div class="stats">
+    {% for label, key in [('Notes','notes'),('PYQs','pyqs'),('Subjects','subjects'),('Students','students')] %}
+    <div><b>{{ stats[key] }}</b><span>{{ label }}</span></div>
+    {% endfor %}
+  </div>
+</div>
+<form class="row search">
+  <input name="q" value="{{ q }}" placeholder="Search subject code, subject name or title" aria-label="Search">
+  <select name="kind" aria-label="Type">
+    <option value="">All types</option>
+    {% for k in ['Notes', 'PYQ'] %}<option {{ 'selected' if kind == k }}>{{ k }}</option>{% endfor %}
+  </select>
+  <select name="sort" aria-label="Sort">
+    {% for v, l in [('','Newest'),('helpful','Most helpful'),('downloads','Most downloaded')] %}<option value="{{ v }}" {{ 'selected' if sort == v }}>{{ l }}</option>{% endfor %}
+  </select>
+  <label class="check"><input type="checkbox" name="saved" value="1" {{ 'checked' if saved }}> Saved only</label>
+  <button>Search</button>
+</form>
+
+<details class="card">
+  <summary>+ Upload notes or a PYQ</summary>
+  <form method="post" enctype="multipart/form-data" class="grid">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Subject code <input name="code" required maxlength="20"></label>
+    <label>Subject name <input name="subject" required maxlength="100"></label>
+    <label>Type <select name="kind"><option>Notes</option><option>PYQ</option></select></label>
+    <label>Title <input name="title" required maxlength="120" placeholder="Unit 2 notes / Nov 2025 paper"></label>
+    <label>File (max 15 MB) <input type="file" name="file" required></label>
+    <button>Upload</button>
+  </form>
+</details>
+
+{% for code, items in subjects.items() %}
+<section class="card">
+  <h2><span class="code">{{ code }}</span> {{ items[0].subject }}</h2>
+  {% for n in items %}
+  <div class="item">
+    <div>
+      <span class="tag {{ n.kind }}">{{ n.kind }}</span> <strong>{{ n.title }}</strong>
+      <div class="muted">{{ n.name }}, {{ n.college }} · {{ n.downloads }} downloads</div>
+    </div>
+    <div class="row">
+      {% for k, label, on in [('up', '👍 ' ~ n.ups, n.voted), ('save', '★ Saved' if n.saved else '☆ Save', n.saved), ('report', '⚑', false)] %}
+      {% if n.user_id != g.user.id or k == 'save' %}
+      <form method="post" action="{{ url_for('mark', note_id=n.id, kind=k) }}" {% if k == 'report' %}onsubmit="return confirm('Report this file as wrong or inappropriate?')"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+        <button class="plain {{ 'active' if on }}" {% if k == 'report' %}aria-label="Report"{% endif %}>{{ label }}</button>
+      </form>
+      {% endif %}
+      {% endfor %}
+      {% if n.stored.endswith(('.pdf','.png','.jpg','.jpeg')) %}<a class="btn soft" target="_blank" href="{{ url_for('view_note', note_id=n.id) }}">Preview</a>{% endif %}
+      <a class="btn" href="{{ url_for('download', note_id=n.id) }}">Download</a>
+      {% if n.user_id == g.user.id %}
+      <form method="post" action="{{ url_for('delete_note', note_id=n.id) }}" onsubmit="return confirm('Delete this file?')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="plain">Delete</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<p class="card muted">{{ 'Nothing matches that search.' if q or kind or saved else 'No uploads yet. Be the first to share your notes.' }}</p>
+{% endfor %}
+{% endblock %}

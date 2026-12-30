@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ cfg.title }}</h1>
+<p class="muted">{{ cfg.intro }}</p>
+<p>
+  <a href="{{ url_for('board_page', board=board) }}" class="{{ 'on' if not everywhere }}">My college</a> ·
+  <a href="{{ url_for('board_page', board=board, all=1) }}" class="{{ 'on' if everywhere }}">All colleges</a>
+</p>
+
+<form class="row search">
+  <input name="q" value="{{ q }}" placeholder="Search this board" aria-label="Search this board">
+  {% if everywhere %}<input type="hidden" name="all" value="1">{% endif %}
+  <button>Search</button>
+</form>
+
+<details class="card">
+  <summary>+ New post</summary>
+  <form method="post" class="grid" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Type <select name="type">{% for t in cfg.types %}<option>{{ t }}</option>{% endfor %}</select></label>
+    <label>Title <input name="title" required maxlength="120"></label>
+    <label>{{ cfg.place }} <input name="place" maxlength="120"></label>
+    {% if cfg.price %}<label>{{ cfg.price }} <input name="price" type="number" min="0" max="9999" required></label>{% endif %}
+    {% if board == 'lost' %}<label>Photo (JPG or PNG) <input type="file" name="photo" accept=".jpg,.jpeg,.png"></label>{% endif %}
+    <label class="wide">Details <textarea name="details" maxlength="1000" rows="3"></textarea></label>
+    <button>Post</button>
+  </form>
+</details>
+
+<div class="cards">
+{% for p in posts %}
+<article class="card">
+  <span class="tag">{{ p.type }}</span>
+  {% if p.price is not none %}<span class="price">₹{{ p.price }}/hr</span>{% endif %}
+  {% if p.photo %}<img src="{{ url_for('photo', post_id=p.id) }}" alt="{{ p.title }}">{% endif %}
+  <h2>{{ p.title }}</h2>
+  {% if p.details %}<p>{{ p.details }}</p>{% endif %}
+  {% if p.place %}<p><strong>{{ cfg.place }}:</strong> {{ p.place }}</p>{% endif %}
+  <p class="muted">{{ p.name }}, {{ p.college }} {% if p.rating %}· ★ {{ p.rating }}{% endif %}</p>
+  {% if p.user_id == g.user.id %}
+    <p class="muted">Your post. Replies appear under My Activity.</p>
+  {% elif p.mine %}
+    <p class="muted">Your request: {{ p.mine }}</p>
+  {% else %}
+    <form method="post" action="{{ url_for('send_request', post_id=p.id) }}" class="row">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="message" maxlength="300" placeholder="Short message" aria-label="Message">
+      <button>{{ cfg.action }}</button>
+    </form>
+  {% endif %}
+</article>
+{% else %}
+<p class="card muted">No posts yet.</p>
+{% endfor %}
+</div>
+{% endblock %}
